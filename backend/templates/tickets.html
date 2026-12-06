@@ -25,6 +25,23 @@
             </div>
         </header>
         <div class="shell workspace">
+            <section class="panel service-status" aria-labelledby="cloudflare-heading">
+                <div class="panel-heading">
+                    <h2 id="cloudflare-heading">Cloudflare status</h2>
+                </div>
+                <p class="panel-message"><strong>{{ cloudflare_status.description }}</strong></p>
+                {% if cloudflare_status.available %}
+                    {% if cloudflare_status.incidents %}
+                    <ul class="panel-message">
+                        {% for incident in cloudflare_status.incidents %}
+                        <li>{{ incident.name }} ({{ incident.status | replace('_', ' ') }})</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="panel-message">No unresolved Cloudflare incidents reported.</p>
+                    {% endif %}
+                {% endif %}
+            </section>
             <section class="panel" id="new-ticket" aria-labelledby="submit-heading">
                 <div class="panel-heading">
                     <h2 id="submit-heading">Submit a support ticket</h2>

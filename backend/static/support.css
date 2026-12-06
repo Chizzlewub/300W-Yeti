@@ -121,6 +121,11 @@ h1 {
 
 .panel-heading { padding: 1.3rem 1.5rem; }
 
+.service-status {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+}
+
 h2 {
     margin: 0;
     font-size: 1.3rem;
