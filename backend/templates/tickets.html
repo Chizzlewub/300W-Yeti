@@ -50,6 +50,29 @@
                 {% if tickets is none %}
                 <p class="panel-message notice error" role="alert">Tickets are temporarily unavailable.</p>
                 {% elif tickets %}
+                <div class="ticket-filters" role="group" aria-label="Filter support tickets">
+                    <div class="filter-field">
+                        <label for="ticket-search">Search tickets</label>
+                        <input id="ticket-search" type="search" placeholder="Search ID or description">
+                    </div>
+                    <div class="filter-field">
+                        <label for="priority-filter">Priority</label>
+                        <select id="priority-filter">
+                            <option value="">All priorities</option>
+                            {% for option in priorities %}
+                            <option value="{{ option }}">{{ option }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label for="status-filter">Status</label>
+                        <select id="status-filter">
+                            <option value="">All statuses</option>
+                        </select>
+                    </div>
+                </div>
+                <p id="ticket-count" class="ticket-count" role="status" aria-live="polite"></p>
+                <p id="no-ticket-matches" class="panel-message" role="status" hidden>No tickets match these filters.</p>
                 <div class="table-scroll" tabindex="0" role="region" aria-labelledby="tickets-heading">
                     <table aria-labelledby="tickets-heading">
                         <thead>
@@ -60,7 +83,7 @@
                                 <th scope="col">Status</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="ticket-rows">
                             {% for ticket in tickets %}
                             <tr>
                                 <td class="ticket-id">{{ ticket.ticket_id }}</td>
@@ -78,5 +101,50 @@
             </section>
         </div>
     </main>
+    <script>
+        const ticketRows = Array.from(document.querySelectorAll('#ticket-rows tr'));
+        const searchInput = document.getElementById('ticket-search');
+        const priorityFilter = document.getElementById('priority-filter');
+        const statusFilter = document.getElementById('status-filter');
+        const ticketCount = document.getElementById('ticket-count');
+        const noMatches = document.getElementById('no-ticket-matches');
+
+        if (ticketRows.length && searchInput && priorityFilter && statusFilter) {
+            const statuses = new Set(ticketRows.map(row => row.cells[3].textContent.trim()).filter(Boolean));
+            statuses.forEach(status => {
+                const option = document.createElement('option');
+                option.value = status;
+                option.textContent = status;
+                statusFilter.append(option);
+            });
+
+            const updateTickets = () => {
+                const query = searchInput.value.trim().toLocaleLowerCase();
+                const selectedPriority = priorityFilter.value.toLocaleLowerCase();
+                const selectedStatus = statusFilter.value.toLocaleLowerCase();
+                let visibleCount = 0;
+
+                ticketRows.forEach(row => {
+                    const searchableText = row.cells[0].textContent + ' ' + row.cells[1].textContent;
+                    const matchesText = searchableText.toLocaleLowerCase().includes(query);
+                    const matchesPriority = !selectedPriority ||
+                        row.cells[2].textContent.trim().toLocaleLowerCase() === selectedPriority;
+                    const matchesStatus = !selectedStatus ||
+                        row.cells[3].textContent.trim().toLocaleLowerCase() === selectedStatus;
+                    const isVisible = matchesText && matchesPriority && matchesStatus;
+                    row.hidden = !isVisible;
+                    if (isVisible) visibleCount += 1;
+                });
+
+                ticketCount.textContent = 'Showing ' + visibleCount + ' of ' + ticketRows.length + ' tickets';
+                noMatches.hidden = visibleCount !== 0;
+            };
+
+            searchInput.addEventListener('input', updateTickets);
+            priorityFilter.addEventListener('change', updateTickets);
+            statusFilter.addEventListener('change', updateTickets);
+            updateTickets();
+        }
+    </script>
 </body>
 </html>

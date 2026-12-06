@@ -250,3 +250,44 @@ tr:nth-child(even) td { background: #f8fafb; }
     th, td { padding-inline: .65rem; }
     button { width: 100%; }
 }
+
+
+.ticket-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 0 1.5rem;
+}
+
+.filter-field { min-width: 0; }
+
+.filter-field input,
+.filter-field select {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: .58rem .7rem;
+    background: white;
+    border: 1px solid #748b9b;
+    border-radius: .3rem;
+    color: var(--ink);
+    font: inherit;
+}
+
+.ticket-count {
+    margin: .85rem 1.5rem;
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+#no-ticket-matches { margin-top: 0; }
+
+@media (max-width: 32rem) {
+    .ticket-filters {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
+        padding-inline: 1rem;
+    }
+    .ticket-count { margin-inline: 1rem; }
+}
