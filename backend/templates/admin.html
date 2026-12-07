@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Team Yeti | Admin Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            color: #222;
+        }
+
+        header {
+            background-color: #003b70;
+            color: white;
+            padding: 20px 40px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .panel {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px #00000015;
+            overflow-x: auto;
+        }
+
+        .login {
+            max-width: 350px;
+            margin: 60px auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #003b70;
+            color: white;
+        }
+
+        input, select {
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #003b70;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .delete {
+            background-color: #bc3030;
+        }
+
+        .logout {
+            background-color: #555;
+        }
+
+        .error {
+            color: #bc3030;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        a {
+            color: #003b70;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Team Yeti | Admin Dashboard</h1>
+    <p>Capital One Support Ticket Management</p>
+</header>
+
+{% if not logged_in %}
+
+<div class="panel login">
+
+    <h2>Administrator Login</h2>
+
+    {% if error %}
+        <p class="error">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token }}">
+
+        <p>Enter administrator password:</p>
+
+        <input type="password"
+               name="password"
+               required>
+
+        <button type="submit">Login</button>
+    </form>
+
+    <p><a href="/tickets">Return to Support Tickets</a></p>
+
+</div>
+
+{% else %}
+
+<div class="container">
+    <div class="toolbar">
+
+        <h2>Manage Support Tickets</h2>
+
+        <form action="/admin/logout" method="POST">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token }}">
+            <button class="logout">Logout</button>
+        </form>
+
+    </div>
+
+    <div class="panel">
+
+        <p>Total Tickets: {{ tickets | length }}</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Description</th>
+                    <th>Current Status</th>
+                    <th>Update Ticket</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+
+            <tbody>
+            {% for ticket in tickets %}
+
+                <tr>
+                    <td>{{ ticket.ticket_id }}</td>
+
+                    <td>{{ ticket.description }}</td>
+
+                    <td>{{ ticket.status }}</td>
+
+                    <td>
+                        <form method="POST"
+                              action="/admin/update/{{ ticket.ticket_id }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token }}">
+
+                            <select name="status">
+                                {% for status in statuses %}
+                                <option value="{{ status }}"
+                                    {% if ticket.status == status %}
+                                    selected
+                                    {% endif %}>
+                                    {{ status }}
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                            <select name="priority">
+                                {% for priority in priorities %}
+                                <option value="{{ priority }}"
+                                    {% if ticket.priority == priority %}
+                                    selected
+                                    {% endif %}>
+                                    {{ priority }}
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                            <button type="submit">Save</button>
+
+                        </form>
+                    </td>
+
+                    <td>
+                        <form method="POST"
+                              action="/admin/delete/{{ ticket.ticket_id }}"
+                              onsubmit="return confirm('Delete this ticket?');">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token }}">
+
+                            <button class="delete" type="submit">
+                                Delete
+                            </button>
+
+                        </form>
+                    </td>
+                </tr>
+
+            {% else %}
+                <tr>
+                    <td colspan="5">No tickets available.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    <p><a href="/tickets">Return to User Dashboard</a></p>
+
+</div>
+
+{% endif %}
+
+</body>
+</html>

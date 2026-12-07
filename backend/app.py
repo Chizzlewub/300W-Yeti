@@ -181,3 +181,138 @@ def render_dashboard(description="", priority="Medium", error=None, status=200, 
         error=error,
         submitted=submitted,
     ), status
+
+
+# Admin Dashboard - Jeffrey Barnyak
+
+import os
+import secrets
+from flask import session, abort, request, redirect, url_for, render_template
+
+app.config["SECRET_KEY"] = os.environ.get("ADMIN_SESSION_SECRET")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Strict"
+app.config["SESSION_COOKIE_SECURE"] = True
+
+ADMIN_STATUSES = ("Open", "In Progress", "Resolved")
+
+
+def admin_configured():
+    return bool(
+        os.environ.get("ADMIN_PASSWORD")
+        and app.config.get("SECRET_KEY")
+    )
+
+
+def admin_csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(32)
+    return session["csrf_token"]
+
+
+def check_admin_csrf():
+    token = request.form.get("csrf_token", "")
+    expected = session.get("csrf_token", "")
+
+    if not expected or not secrets.compare_digest(token, expected):
+        abort(403)
+
+
+@app.route("/admin", methods=["GET", "POST"])
+def admin_dashboard():
+
+    if not admin_configured():
+        return "Admin dashboard is not configured.", 503
+
+    if not session.get("admin_logged_in"):
+
+        error = None
+
+        if request.method == "POST":
+            check_admin_csrf()
+
+            password = request.form.get("password", "")
+            expected = os.environ["ADMIN_PASSWORD"]
+
+            if secrets.compare_digest(
+                password.encode(), expected.encode()
+            ):
+                session.clear()
+                session["admin_logged_in"] = True
+                return redirect(url_for("admin_dashboard"))
+
+            error = "Incorrect password."
+
+        return render_template(
+            "admin.html",
+            logged_in=False,
+            error=error,
+            csrf_token=admin_csrf_token()
+        )
+
+    tickets = get_tickets()
+
+    return render_template(
+        "admin.html",
+        logged_in=True,
+        tickets=tickets,
+        statuses=ADMIN_STATUSES,
+        priorities=PRIORITIES,
+        csrf_token=admin_csrf_token()
+    )
+
+
+@app.post("/admin/update/<int:ticket_id>")
+def admin_update_ticket(ticket_id):
+
+    if not admin_configured() or not session.get("admin_logged_in"):
+        abort(403)
+
+    check_admin_csrf()
+
+    status = request.form.get("status")
+    priority = request.form.get("priority")
+
+    if status not in ADMIN_STATUSES:
+        abort(400)
+
+    if priority not in PRIORITIES:
+        abort(400)
+
+    with connect_db() as conn:
+        conn.execute(
+            "UPDATE tickets SET status = %s, priority = %s "
+            "WHERE ticket_id = %s",
+            (status, priority, ticket_id)
+        )
+
+    return redirect(url_for("admin_dashboard"), code=303)
+
+
+@app.post("/admin/delete/<int:ticket_id>")
+def admin_delete_ticket(ticket_id):
+
+    if not admin_configured() or not session.get("admin_logged_in"):
+        abort(403)
+
+    check_admin_csrf()
+
+    with connect_db() as conn:
+        conn.execute(
+            "DELETE FROM tickets WHERE ticket_id = %s",
+            (ticket_id,)
+        )
+
+    return redirect(url_for("admin_dashboard"), code=303)
+
+
+@app.post("/admin/logout")
+def admin_logout():
+
+    if not admin_configured() or not session.get("admin_logged_in"):
+        abort(403)
+
+    check_admin_csrf()
+    session.clear()
+
+    return redirect(url_for("admin_dashboard"))
